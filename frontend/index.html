@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyFlow — Smart Study Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #F7F6F2; --surface: #FFFFFF; --surface2: #F0EEE8; --border: #E4E1D8;
+  --text: #1A1916; --text-muted: #8A8780;
+  --accent: #2D5BE3; --accent-light: #EEF2FD; --accent-hover: #1E46C7;
+  --green: #1A9E6E; --green-light: #E6F7F1;
+  --orange: #E07A2F; --orange-light: #FDF2E9;
+  --red: #D64045; --red-light: #FDECEA;
+  --yellow: #D4A017; --yellow-light: #FDF8E6;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06); --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.12);
+  --radius: 14px; --radius-sm: 8px; --transition: 0.2s cubic-bezier(0.4,0,0.2,1);
+}
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; font-size:14px; line-height:1.5; }
+
+/* LOGIN */
+.auth-screen { display:flex; align-items:center; justify-content:center; min-height:100vh; background:var(--bg); }
+.auth-card { background:var(--surface); border-radius:20px; padding:40px; width:380px; box-shadow:var(--shadow-lg); animation:slideUp 0.4s ease; }
+.auth-logo { text-align:center; margin-bottom:28px; }
+.auth-logo-icon { width:56px;height:56px;background:var(--accent);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 12px; }
+.auth-logo-title { font-family:'DM Serif Display',serif; font-size:26px; letter-spacing:-0.5px; }
+.auth-logo-sub { font-size:13px; color:var(--text-muted); margin-top:3px; }
+.auth-tabs { display:flex; border:1px solid var(--border); border-radius:var(--radius-sm); padding:3px; margin-bottom:24px; }
+.auth-tab { flex:1;padding:8px;border:none;border-radius:6px;background:transparent;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--text-muted);cursor:pointer;transition:all var(--transition); }
+.auth-tab.active { background:var(--accent);color:white; }
+.auth-error { background:var(--red-light);color:var(--red);padding:10px 14px;border-radius:var(--radius-sm);font-size:13px;margin-bottom:14px;display:none; }
+.auth-error.visible { display:block; }
+.auth-success { background:var(--green-light);color:var(--green);padding:10px 14px;border-radius:var(--radius-sm);font-size:13px;margin-bottom:14px;display:none; }
+.auth-success.visible { display:block; }
+
+/* LAYOUT */
+.layout { display:flex; min-height:100vh; }
+.sidebar { width:240px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:28px 0;position:fixed;top:0;left:0;bottom:0;z-index:100; }
+.logo { padding:0 24px 28px;border-bottom:1px solid var(--border); }
+.logo-mark { display:flex;align-items:center;gap:10px; }
+.logo-icon { width:36px;height:36px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;color:white;font-size:18px; }
+.logo-text { font-family:'DM Serif Display',serif;font-size:20px;letter-spacing:-0.3px; }
+.logo-sub { font-size:11px;color:var(--text-muted);margin-top:2px;letter-spacing:0.5px;text-transform:uppercase; }
+.nav { padding:20px 12px;flex:1; }
+.nav-item { display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--radius-sm);cursor:pointer;color:var(--text-muted);font-weight:500;font-size:13.5px;transition:all var(--transition);margin-bottom:2px; }
+.nav-item:hover { background:var(--surface2);color:var(--text); }
+.nav-item.active { background:var(--accent-light);color:var(--accent); }
+.nav-item .icon { font-size:16px;width:20px;text-align:center; }
+.sidebar-footer { padding:20px 24px 0;border-top:1px solid var(--border); }
+.user-chip { display:flex;align-items:center;gap:8px;padding:10px 0;cursor:pointer; }
+.user-avatar { width:30px;height:30px;border-radius:50%;background:var(--accent);color:white;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600; }
+.user-name { font-size:13px;font-weight:500; }
+.user-logout { font-size:11px;color:var(--text-muted); }
+.stats-mini { display:flex;flex-direction:column;gap:8px;margin-top:12px; }
+.stat-mini-item { display:flex;justify-content:space-between;align-items:center;font-size:12px; }
+.stat-mini-label { color:var(--text-muted); }
+.stat-mini-value { font-weight:600; }
+.main { margin-left:240px;flex:1;padding:32px;max-width:calc(100vw - 240px); }
+.page-header { display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:28px; }
+.page-title { font-family:'DM Serif Display',serif;font-size:28px;letter-spacing:-0.5px;line-height:1.2; }
+.page-subtitle { font-size:13px;color:var(--text-muted);margin-top:4px; }
+
+/* BUTTONS */
+.btn { display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13.5px;font-weight:500;cursor:pointer;border:none;transition:all var(--transition); }
+.btn-primary { background:var(--accent);color:white;box-shadow:0 2px 8px rgba(45,91,227,0.25); }
+.btn-primary:hover { background:var(--accent-hover);transform:translateY(-1px);box-shadow:0 4px 14px rgba(45,91,227,0.35); }
+.btn-ghost { background:transparent;color:var(--text-muted);border:1px solid var(--border); }
+.btn-ghost:hover { background:var(--surface2);color:var(--text); }
+.btn-danger { background:var(--red-light);color:var(--red);border:1px solid rgba(214,64,69,0.15); }
+.btn-danger:hover { background:var(--red);color:white; }
+.btn-green { background:var(--green-light);color:var(--green);border:1px solid rgba(26,158,110,0.15); }
+.btn-green:hover { background:var(--green);color:white; }
+
+/* STAT CARDS */
+.stats-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px; }
+.stat-card { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow-sm);transition:all var(--transition);animation:slideUp 0.4s ease both; }
+.stat-card:hover { box-shadow:var(--shadow-md);transform:translateY(-2px); }
+.stat-icon { width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:14px; }
+.stat-value { font-size:28px;font-weight:600;letter-spacing:-1px;line-height:1;margin-bottom:4px; }
+.stat-label { font-size:12px;color:var(--text-muted);font-weight:500; }
+
+/* CONTENT */
+.content-grid { display:grid;grid-template-columns:1fr 360px;gap:20px; }
+.panel { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm);overflow:hidden;animation:slideUp 0.4s ease 0.2s both; }
+.panel-header { padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between; }
+.panel-title { font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px; }
+.panel-title .dot { width:7px;height:7px;border-radius:50%;background:var(--accent); }
+
+/* TASKS */
+.task-list { padding:8px; }
+.task-item { padding:14px 16px;border-radius:var(--radius-sm);margin-bottom:4px;cursor:pointer;transition:all var(--transition);border:1px solid transparent;animation:slideUp 0.3s ease both; }
+.task-item:hover { background:var(--surface2);border-color:var(--border); }
+.task-item.completed { opacity:0.55; }
+.task-item-top { display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px; }
+.task-check { width:18px;height:18px;border:2px solid var(--border);border-radius:50%;cursor:pointer;flex-shrink:0;margin-top:1px;transition:all var(--transition);display:flex;align-items:center;justify-content:center; }
+.task-check:hover { border-color:var(--accent); }
+.task-check.checked { background:var(--green);border-color:var(--green);color:white;font-size:10px; }
+.task-title-wrap { flex:1; }
+.task-title { font-weight:500;font-size:14px;line-height:1.3;margin-bottom:2px; }
+.task-subject { font-size:11.5px;color:var(--text-muted); }
+.task-score-badge { font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;background:var(--accent-light);color:var(--accent);flex-shrink:0; }
+.task-score-badge.high { background:var(--red-light);color:var(--red); }
+.task-score-badge.medium { background:var(--orange-light);color:var(--orange); }
+.task-score-badge.low { background:var(--green-light);color:var(--green); }
+.task-meta { display:flex;align-items:center;gap:12px;flex-wrap:wrap; }
+.meta-chip { display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-muted); }
+.progress-wrap { margin-top:8px; }
+.progress-bar-bg { height:4px;background:var(--surface2);border-radius:99px;overflow:hidden; }
+.progress-bar-fill { height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),#6B8EF5);transition:width 0.4s ease; }
+.progress-bar-fill.done { background:linear-gradient(90deg,var(--green),#4DC9A0); }
+.priority-dots { display:flex;gap:3px;align-items:center; }
+.priority-dot { width:5px;height:5px;border-radius:50%;background:var(--border); }
+.priority-dot.filled { background:var(--accent); }
+.priority-dot.filled.p5 { background:var(--red); }
+.priority-dot.filled.p4 { background:var(--orange); }
+.priority-dot.filled.p3 { background:var(--yellow); }
+.deadline-badge { display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500; }
+.deadline-badge.overdue { background:var(--red-light);color:var(--red); }
+.deadline-badge.soon { background:var(--orange-light);color:var(--orange); }
+.deadline-badge.ok { background:var(--green-light);color:var(--green); }
+.empty-state { padding:56px 32px;text-align:center;color:var(--text-muted); }
+.empty-icon { font-size:40px;margin-bottom:14px;opacity:0.5; }
+.empty-text { font-size:14px;font-weight:500;margin-bottom:6px;color:var(--text); }
+.empty-sub { font-size:12.5px; }
+
+/* RIGHT COL */
+.right-col { display:flex;flex-direction:column;gap:20px; }
+.rec-item { display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--radius-sm);margin:4px 8px;transition:all var(--transition); }
+.rec-item:hover { background:var(--surface2); }
+.rec-rank { width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0; }
+.rec-rank.r1 { background:#FFF0C2;color:#A07800; }
+.rec-rank.r2 { background:#F0F0F0;color:#666; }
+.rec-rank.r3 { background:#FDE8D8;color:#A04500; }
+.rec-info { flex:1;min-width:0; }
+.rec-title { font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.rec-subject { font-size:11px;color:var(--text-muted); }
+.rec-score { font-size:12px;font-weight:600;color:var(--accent); }
+
+/* FORM */
+.form-body { padding:20px; }
+.form-row { margin-bottom:14px; }
+.form-label { display:block;font-size:12px;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px; }
+.form-input,.form-select,.form-textarea { width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13.5px;color:var(--text);background:var(--surface);transition:all var(--transition);outline:none; }
+.form-input:focus,.form-select:focus,.form-textarea:focus { border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,91,227,0.1); }
+.form-textarea { resize:vertical;min-height:70px; }
+.form-row-2 { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
+.form-slider { width:100%;-webkit-appearance:none;height:4px;border-radius:99px;background:var(--surface2);outline:none;cursor:pointer; }
+.form-slider::-webkit-slider-thumb { -webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 2px 6px rgba(45,91,227,0.3); }
+.slider-labels { display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-top:4px; }
+.slider-value { text-align:right;font-size:12px;font-weight:600;color:var(--accent);margin-bottom:4px; }
+
+/* FILTER */
+.filter-bar { display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap; }
+.filter-select,.search-input { padding:5px 10px;border:1px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;font-size:12px;color:var(--text);background:var(--surface);outline:none; }
+.search-input { flex:1;min-width:120px; }
+.search-input:focus,.filter-select:focus { border-color:var(--accent); }
+
+/* MODAL */
+.modal-overlay { position:fixed;inset:0;background:rgba(0,0,0,0.3);backdrop-filter:blur(4px);z-index:1000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity var(--transition); }
+.modal-overlay.open { opacity:1;pointer-events:all; }
+.modal { background:var(--surface);border-radius:18px;width:480px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-lg);transform:scale(0.95) translateY(10px);transition:transform var(--transition); }
+.modal-overlay.open .modal { transform:scale(1) translateY(0); }
+.modal-header { padding:22px 24px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between; }
+.modal-title { font-family:'DM Serif Display',serif;font-size:20px; }
+.modal-close { width:30px;height:30px;border-radius:50%;border:none;background:var(--surface2);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all var(--transition); }
+.modal-close:hover { background:var(--border); }
+.modal-body { padding:22px 24px; }
+.modal-detail-row { display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--surface2);font-size:13.5px; }
+.modal-detail-label { color:var(--text-muted); }
+.modal-detail-value { font-weight:500; }
+.modal-actions { display:flex;gap:8px;margin-top:20px; }
+.progress-control { margin:16px 0; }
+.progress-control label { font-size:12px;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:6px; }
+
+/* CALENDAR */
+.calendar-grid { display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:16px; }
+.cal-header { display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:12px 16px 4px; }
+.cal-day-name { text-align:center;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;padding:6px; }
+.cal-cell { min-height:80px;border-radius:8px;padding:6px;border:1px solid transparent;transition:all var(--transition);background:var(--surface2);position:relative; }
+.cal-cell:hover { border-color:var(--border);background:var(--surface); }
+.cal-cell.today { border-color:var(--accent);background:var(--accent-light); }
+.cal-cell.other-month { opacity:0.35; }
+.cal-date { font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:4px; }
+.cal-cell.today .cal-date { color:var(--accent); }
+.cal-task-dot { font-size:10px;padding:2px 5px;border-radius:4px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer; }
+.cal-task-dot.high { background:var(--red-light);color:var(--red); }
+.cal-task-dot.medium { background:var(--orange-light);color:var(--orange); }
+.cal-task-dot.low { background:var(--green-light);color:var(--green); }
+.cal-task-dot.done { background:var(--surface2);color:var(--text-muted);text-decoration:line-through; }
+.cal-nav { display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border); }
+.cal-month { font-family:'DM Serif Display',serif;font-size:18px; }
+.cal-nav-btn { width:30px;height:30px;border:1px solid var(--border);border-radius:50%;background:transparent;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all var(--transition); }
+.cal-nav-btn:hover { background:var(--surface2); }
+
+/* AI */
+.ai-tabs { display:flex;gap:4px;padding:16px 16px 0; }
+.ai-tab { flex:1;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);font-family:'DM Sans',sans-serif;font-size:12.5px;font-weight:500;color:var(--text-muted);cursor:pointer;transition:all var(--transition);text-align:center; }
+.ai-tab.active { background:var(--accent);color:white;border-color:var(--accent);box-shadow:0 2px 8px rgba(45,91,227,0.25); }
+.ai-tab:hover:not(.active) { background:var(--surface);color:var(--text); }
+.ai-panel { display:none;padding:20px; }
+.ai-panel.active { display:block; }
+.ai-textarea { width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:var(--surface);resize:vertical;min-height:110px;outline:none;transition:all var(--transition);line-height:1.6; }
+.ai-textarea:focus { border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,91,227,0.1); }
+.ai-loading { display:none;align-items:center;gap:10px;padding:14px;color:var(--text-muted);font-size:13px;margin-top:12px; }
+.ai-loading.visible { display:flex; }
+.spinner { width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.chat-messages { min-height:320px;max-height:420px;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;border-bottom:1px solid var(--border); }
+.chat-msg { display:flex;gap:10px;animation:slideUp 0.25s ease; }
+.chat-msg.user { flex-direction:row-reverse; }
+.chat-avatar { width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;margin-top:2px; }
+.chat-msg.ai .chat-avatar { background:var(--accent-light); }
+.chat-msg.user .chat-avatar { background:var(--surface2); }
+.chat-bubble { max-width:80%;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.6;white-space:pre-wrap; }
+.chat-msg.ai .chat-bubble { background:var(--surface2);border-radius:4px 12px 12px 12px; }
+.chat-msg.user .chat-bubble { background:var(--accent);color:white;border-radius:12px 4px 12px 12px; }
+.chat-input-row { display:flex;gap:8px;padding:14px 16px; }
+.chat-input { flex:1;padding:9px 14px;border:1px solid var(--border);border-radius:20px;font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:all var(--transition);background:var(--surface); }
+.chat-input:focus { border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,91,227,0.1); }
+.task-suggestion-card { border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;margin-top:10px;background:var(--surface);cursor:pointer;transition:all var(--transition); }
+.task-suggestion-card:hover { border-color:var(--accent);box-shadow:0 0 0 3px rgba(45,91,227,0.08); }
+.task-suggestion-title { font-weight:600;font-size:13.5px;margin-bottom:6px; }
+.task-suggestion-meta { display:flex;gap:10px;font-size:12px;color:var(--text-muted);flex-wrap:wrap; }
+.task-suggestion-add { margin-top:10px;font-size:12px;color:var(--accent);font-weight:500; }
+.api-key-bar { display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--yellow-light);border-bottom:1px solid rgba(212,160,23,0.2);font-size:12.5px; }
+.api-key-input { flex:1;padding:6px 10px;border:1px solid rgba(212,160,23,0.4);border-radius:6px;font-family:'DM Sans',sans-serif;font-size:12px;background:white;outline:none; }
+
+/* SETTINGS */
+.settings-section { padding:20px;border-bottom:1px solid var(--border); }
+.settings-section:last-child { border-bottom:none; }
+.settings-title { font-weight:600;font-size:13px;margin-bottom:14px;display:flex;align-items:center;gap:8px; }
+.settings-hint { font-size:12px;color:var(--text-muted);margin-top:6px;line-height:1.5; }
+.reminder-result { margin-top:12px;padding:12px 14px;border-radius:var(--radius-sm);font-size:13px;display:none; }
+.reminder-result.visible { display:block; }
+.reminder-result.success { background:var(--green-light);color:var(--green); }
+.reminder-result.error { background:var(--red-light);color:var(--red); }
+
+/* TOAST */
+.toast-container { position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px; }
+.toast { background:var(--text);color:white;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:500;box-shadow:var(--shadow-lg);animation:toastIn 0.3s ease;display:flex;align-items:center;gap:8px;max-width:300px; }
+.toast.success { background:var(--green); }
+.toast.error { background:var(--red); }
+
+/* ANIMATIONS */
+@keyframes slideUp { from { opacity:0;transform:translateY(12px); } to { opacity:1;transform:translateY(0); } }
+@keyframes toastIn { from { opacity:0;transform:translateY(8px) scale(0.95); } to { opacity:1;transform:translateY(0) scale(1); } }
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border);border-radius:99px; }
+.view { display:none; }
+.view.active { display:block; }
+#appLayout { display:none; }
+</style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="authScreen" class="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">📚</div>
+      <div class="auth-logo-title">StudyFlow</div>
+      <div class="auth-logo-sub">Smart Study Planner</div>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="auth-tab" onclick="switchAuthTab('register')">Register</button>
+    </div>
+    <div id="authError" class="auth-error"></div>
+    <div id="authSuccess" class="auth-success"></div>
+
+    <!-- LOGIN -->
+    <div id="loginForm">
+      <div class="form-row">
+        <label class="form-label">Username</label>
+        <input class="form-input" id="loginUsername" placeholder="your username" onkeydown="if(event.key==='Enter')doLogin()" />
+      </div>
+      <div class="form-row">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" id="loginPassword" placeholder="••••••" onkeydown="if(event.key==='Enter')doLogin()" />
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="doLogin()">Sign In →</button>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="registerForm" style="display:none">
+      <div class="form-row">
+        <label class="form-label">Username</label>
+        <input class="form-input" id="regUsername" placeholder="choose a username" />
+      </div>
+      <div class="form-row">
+        <label class="form-label">Email (for reminders)</label>
+        <input class="form-input" type="email" id="regEmail" placeholder="you@gmail.com" />
+      </div>
+      <div class="form-row">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" id="regPassword" placeholder="at least 4 characters" />
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="doRegister()">Create Account →</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appLayout" class="layout">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">
+        <div class="logo-icon">📚</div>
+        <div>
+          <div class="logo-text">StudyFlow</div>
+          <div class="logo-sub">Study Planner</div>
+        </div>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" onclick="switchView('dashboard')"><span class="icon">🏠</span> Dashboard</div>
+      <div class="nav-item" onclick="switchView('tasks')"><span class="icon">📋</span> All Tasks</div>
+      <div class="nav-item" onclick="switchView('recommended')"><span class="icon">⚡</span> Recommended</div>
+      <div class="nav-item" onclick="switchView('calendar')"><span class="icon">📅</span> Calendar</div>
+      <div class="nav-item" onclick="switchView('ai')"><span class="icon">🤖</span> AI Assistant</div>
+      <div class="nav-item" onclick="switchView('settings')"><span class="icon">⚙️</span> Settings</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-chip" onclick="doLogout()">
+        <div class="user-avatar" id="userAvatar">S</div>
+        <div>
+          <div class="user-name" id="userNameDisplay">User</div>
+          <div class="user-logout">Click to logout</div>
+        </div>
+      </div>
+      <div class="stats-mini">
+        <div class="stat-mini-item"><span class="stat-mini-label">Completion</span><span class="stat-mini-value" id="sidebarRate">—</span></div>
+        <div class="stat-mini-item"><span class="stat-mini-label">Due soon</span><span class="stat-mini-value" id="sidebarSoon">—</span></div>
+        <div class="stat-mini-item"><span class="stat-mini-label">Overdue</span><span class="stat-mini-value" id="sidebarOverdue">—</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- DASHBOARD -->
+    <div id="view-dashboard" class="view active">
+      <div class="page-header">
+        <div>
+          <div class="page-title" id="greeting">Good to see you 👋</div>
+          <div class="page-subtitle" id="todayDate"></div>
+        </div>
+        <button class="btn btn-primary" onclick="openAddModal()">＋ Add Task</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-icon" style="background:#EEF2FD">📚</div><div class="stat-value" id="statTotal">—</div><div class="stat-label">Total Tasks</div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#E6F7F1">✅</div><div class="stat-value" id="statCompleted" style="color:var(--green)">—</div><div class="stat-label">Completed</div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#FDF2E9">⏰</div><div class="stat-value" id="statDueSoon" style="color:var(--orange)">—</div><div class="stat-label">Due in 3 Days</div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#FDECEA">🔥</div><div class="stat-value" id="statOverdue" style="color:var(--red)">—</div><div class="stat-label">Overdue</div></div>
+      </div>
+      <div class="content-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><div class="dot"></div>Upcoming Tasks</div>
+            <button class="btn btn-ghost" style="font-size:12px;padding:6px 12px" onclick="switchView('tasks')">View all →</button>
+          </div>
+          <div id="dashTaskList" class="task-list"></div>
+        </div>
+        <div class="right-col">
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title"><div class="dot" style="background:var(--orange)"></div>Study Now</div></div>
+            <div id="recList" style="padding:8px 0"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title"><div class="dot" style="background:var(--green)"></div>Quick Add</div></div>
+            <div class="form-body">
+              <div class="form-row"><label class="form-label">Task Title</label><input class="form-input" id="qTitle" placeholder="e.g. Chapter 5 review…" /></div>
+              <div class="form-row-2">
+                <div class="form-row" style="margin:0"><label class="form-label">Subject</label><input class="form-input" id="qSubject" placeholder="Math" /></div>
+                <div class="form-row" style="margin:0"><label class="form-label">Deadline</label><input class="form-input" type="date" id="qDeadline" /></div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-row" style="margin:0"><label class="form-label">Priority</label><div class="slider-value" id="qPriorityVal">3</div><input class="form-slider" type="range" min="1" max="5" value="3" id="qPriority" oninput="document.getElementById('qPriorityVal').textContent=this.value"><div class="slider-labels"><span>Low</span><span>Critical</span></div></div>
+                <div class="form-row" style="margin:0"><label class="form-label">Difficulty</label><div class="slider-value" id="qDiffVal">3</div><input class="form-slider" type="range" min="1" max="5" value="3" id="qDiff" oninput="document.getElementById('qDiffVal').textContent=this.value"><div class="slider-labels"><span>Easy</span><span>Hard</span></div></div>
+              </div>
+              <div class="form-row"><label class="form-label">Estimated Hours</label><input class="form-input" type="number" id="qHours" placeholder="2.5" min="0.5" step="0.5" value="2" /></div>
+              <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="quickAdd()">Add Task</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALL TASKS -->
+    <div id="view-tasks" class="view">
+      <div class="page-header">
+        <div><div class="page-title">All Tasks</div><div class="page-subtitle">Manage and track your study tasks</div></div>
+        <button class="btn btn-primary" onclick="openAddModal()">＋ Add Task</button>
+      </div>
+      <div class="panel">
+        <div class="filter-bar">
+          <input class="search-input" id="searchInput" placeholder="🔍 Search tasks…" oninput="renderAllTasks()" />
+          <select class="filter-select" id="filterStatus" onchange="renderAllTasks()">
+            <option value="">All Status</option><option value="pending">Pending</option><option value="completed">Completed</option>
+          </select>
+          <select class="filter-select" id="filterSort" onchange="renderAllTasks()">
+            <option value="score">By Priority Score</option><option value="deadline">By Deadline</option><option value="created">By Date Added</option>
+          </select>
+        </div>
+        <div id="allTaskList" class="task-list"></div>
+      </div>
+    </div>
+
+    <!-- RECOMMENDED -->
+    <div id="view-recommended" class="view">
+      <div class="page-header">
+        <div><div class="page-title">⚡ Study Recommendations</div><div class="page-subtitle">AI-ranked order based on urgency, priority & difficulty</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><div class="dot" style="background:var(--orange)"></div>Optimal Study Order</div>
+          <div style="font-size:12px;color:var(--text-muted)">Score = urgency×40% + priority×40% + difficulty×20%</div>
+        </div>
+        <div id="recFullList" class="task-list" style="padding:12px"></div>
+      </div>
+    </div>
+
+    <!-- CALENDAR -->
+    <div id="view-calendar" class="view">
+      <div class="page-header">
+        <div><div class="page-title">📅 Calendar</div><div class="page-subtitle">Tasks by deadline</div></div>
+        <button class="btn btn-primary" onclick="openAddModal()">＋ Add Task</button>
+      </div>
+      <div class="panel">
+        <div class="cal-nav">
+          <button class="cal-nav-btn" onclick="changeMonth(-1)">‹</button>
+          <div class="cal-month" id="calMonthLabel"></div>
+          <button class="cal-nav-btn" onclick="changeMonth(1)">›</button>
+        </div>
+        <div class="cal-header">
+          <div class="cal-day-name">Sun</div><div class="cal-day-name">Mon</div><div class="cal-day-name">Tue</div>
+          <div class="cal-day-name">Wed</div><div class="cal-day-name">Thu</div><div class="cal-day-name">Fri</div><div class="cal-day-name">Sat</div>
+        </div>
+        <div class="calendar-grid" id="calGrid"></div>
+      </div>
+    </div>
+
+    <!-- AI -->
+    <div id="view-ai" class="view">
+      <div class="page-header">
+        <div><div class="page-title">🤖 AI Assistant</div><div class="page-subtitle">Powered by Claude — your personal study advisor</div></div>
+      </div>
+      <div class="panel" style="overflow:visible">
+        <div class="api-key-bar">
+          <span>🔑</span>
+          <span style="color:#7A6010;font-weight:500">Anthropic API Key:</span>
+          <input class="api-key-input" type="password" id="apiKeyInput" placeholder="sk-ant-..." />
+          <button class="btn btn-ghost" style="font-size:12px;padding:5px 12px;flex-shrink:0" onclick="saveApiKey()">Save</button>
+          <span id="apiKeyStatus" style="font-size:11px;color:var(--green)"></span>
+        </div>
+        <div class="ai-tabs">
+          <button class="ai-tab active" onclick="switchAiTab('syllabus',event)">📄 Syllabus Importer</button>
+          <button class="ai-tab" onclick="switchAiTab('analyzer',event)">🔍 Task Analyzer</button>
+          <button class="ai-tab" onclick="switchAiTab('chat',event)">💬 Study Chat</button>
+        </div>
+        <div class="ai-panel active" id="ai-syllabus">
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Paste your course syllabus and AI will extract all tasks with deadlines, priorities, and difficulty estimates.</p>
+          <textarea class="ai-textarea" id="syllabusInput" placeholder="Paste your syllabus here..."></textarea>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <input class="form-input" id="syllabusSubject" placeholder="Subject (e.g. Data Structures)" style="flex:1" />
+            <button class="btn btn-primary" onclick="runSyllabusImport()">Extract Tasks →</button>
+          </div>
+          <div class="ai-loading" id="syllabusLoading"><div class="spinner"></div> Analyzing your syllabus...</div>
+          <div id="syllabusResult"></div>
+        </div>
+        <div class="ai-panel" id="ai-analyzer">
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Paste an assignment description and AI will estimate difficulty, time required, and give you an action plan.</p>
+          <textarea class="ai-textarea" id="analyzerInput" placeholder="Paste assignment description here..."></textarea>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <input class="form-input" id="analyzerSubject" placeholder="Subject" style="flex:1" />
+            <input class="form-input" type="date" id="analyzerDeadline" style="flex:1" />
+            <button class="btn btn-primary" onclick="runAnalyzer()">Analyze →</button>
+          </div>
+          <div class="ai-loading" id="analyzerLoading"><div class="spinner"></div> Analyzing assignment...</div>
+          <div id="analyzerResult"></div>
+        </div>
+        <div class="ai-panel" id="ai-chat">
+          <div class="chat-messages" id="chatMessages">
+            <div class="chat-msg ai">
+              <div class="chat-avatar">🤖</div>
+              <div class="chat-bubble">Hi! I'm your AI study advisor. I can see all your tasks and help you plan your study sessions. Ask me anything like:
+• "What should I study today?"
+• "Am I on track this week?"
+• "Help me make a 2-hour study plan"</div>
+            </div>
+          </div>
+          <div class="chat-input-row">
+            <input class="chat-input" id="chatInput" placeholder="Ask your study advisor..." onkeydown="if(event.key==='Enter')sendChat()" />
+            <button class="btn btn-primary" onclick="sendChat()" style="border-radius:20px;padding:9px 16px">Send</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="view-settings" class="view">
+      <div class="page-header">
+        <div><div class="page-title">⚙️ Settings</div><div class="page-subtitle">Account and notification preferences</div></div>
+      </div>
+      <div class="panel">
+        <div class="settings-section">
+          <div class="settings-title">👤 Account</div>
+          <div class="form-row"><label class="form-label">Username</label><input class="form-input" id="settingsUsername" disabled /></div>
+          <div class="form-row">
+            <label class="form-label">Gmail Address</label>
+            <input class="form-input" type="email" id="settingsEmail" placeholder="you@gmail.com" />
+            <div class="settings-hint">Used to send yourself deadline reminders.</div>
+          </div>
+          <button class="btn btn-primary" onclick="saveSettings()">Save Email</button>
+        </div>
+        <div class="settings-section">
+          <div class="settings-title">📧 Gmail Reminders</div>
+          <div class="form-row">
+            <label class="form-label">Gmail App Password</label>
+            <input class="form-input" type="password" id="settingsSmtp" placeholder="xxxx xxxx xxxx xxxx" />
+            <div class="settings-hint">
+              Go to <strong>myaccount.google.com → Security → 2-Step Verification → App passwords</strong>, create one for "Mail", and paste it here. This is NOT your regular Gmail password.
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="saveSmtp()" style="margin-right:8px">Save App Password</button>
+          <button class="btn btn-green" onclick="sendReminders()">📧 Send Reminder Now</button>
+          <div class="reminder-result" id="reminderResult"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Task Detail</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const API = '/api';
+let allTasks = [], stats = {}, currentUser = null, chatHistory = [];
+let calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
+
+// ─── INIT ─────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', async () => {
+  document.getElementById('todayDate').textContent =
+    new Date().toLocaleDateString('en-US', {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1);
+  document.getElementById('qDeadline').value = tomorrow.toISOString().split('T')[0];
+  await checkAuth();
+});
+
+async function checkAuth() {
+  try {
+    const r = await fetch(`${API}/auth/me`, {credentials:'include'});
+    if (r.ok) {
+      currentUser = await r.json();
+      showApp();
+    } else {
+      showAuth();
+    }
+  } catch { showAuth(); }
+}
+
+function showAuth() {
+  document.getElementById('authScreen').style.display = 'flex';
+  document.getElementById('appLayout').style.display = 'none';
+}
+
+function showApp() {
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('appLayout').style.display = 'flex';
+  document.getElementById('userNameDisplay').textContent = currentUser.username;
+  document.getElementById('userAvatar').textContent = currentUser.username[0].toUpperCase();
+  document.getElementById('greeting').textContent = `Welcome back, ${currentUser.username} 👋`;
+  document.getElementById('settingsUsername').value = currentUser.username;
+  document.getElementById('settingsEmail').value = currentUser.email || '';
+  loadAll();
+}
+
+// ─── AUTH ─────────────────────────────────────────
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='register')));
+  document.getElementById('loginForm').style.display = tab==='login' ? 'block' : 'none';
+  document.getElementById('registerForm').style.display = tab==='register' ? 'block' : 'none';
+  clearAuthMsg();
+}
+
+function clearAuthMsg() {
+  document.getElementById('authError').className = 'auth-error';
+  document.getElementById('authSuccess').className = 'auth-success';
+}
+
+function showAuthError(msg) { const el = document.getElementById('authError'); el.textContent = msg; el.className = 'auth-error visible'; }
+function showAuthSuccess(msg) { const el = document.getElementById('authSuccess'); el.textContent = msg; el.className = 'auth-success visible'; }
+
+async function doLogin() {
+  clearAuthMsg();
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  if (!username || !password) { showAuthError('Please fill in all fields'); return; }
+  try {
+    const r = await fetch(`${API}/auth/login`, {method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify({username,password})});
+    const data = await r.json();
+    if (!r.ok) { showAuthError(data.error || 'Login failed'); return; }
+    currentUser = data;
+    showApp();
+  } catch { showAuthError('Connection error. Is the server running?'); }
+}
+
+async function doRegister() {
+  clearAuthMsg();
+  const username = document.getElementById('regUsername').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const password = document.getElementById('regPassword').value;
+  if (!username || !password) { showAuthError('Username and password are required'); return; }
+  try {
+    const r = await fetch(`${API}/auth/register`, {method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify({username,email,password})});
+    const data = await r.json();
+    if (!r.ok) { showAuthError(data.error || 'Registration failed'); return; }
+    currentUser = data;
+    showApp();
+  } catch { showAuthError('Connection error. Is the server running?'); }
+}
+
+async function doLogout() {
+  await fetch(`${API}/auth/logout`, {method:'POST',credentials:'include'});
+  currentUser = null; allTasks = []; stats = {}; chatHistory = [];
+  showAuth();
+}
+
+// ─── DATA ─────────────────────────────────────────
+async function loadAll() {
+  await Promise.all([loadTasks(), loadStats()]);
+  renderDashboard(); renderAllTasks(); renderRecommended(); renderCalendar(); updateSidebar();
+}
+
+async function loadTasks() {
+  try { const r = await fetch(`${API}/tasks`,{credentials:'include'}); allTasks = await r.json(); } catch {}
+}
+
+async function loadStats() {
+  try { const r = await fetch(`${API}/stats`,{credentials:'include'}); stats = await r.json(); } catch {}
+}
+
+// ─── VIEWS ────────────────────────────────────────
+function switchView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(`view-${name}`).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const idx = ['dashboard','tasks','recommended','calendar','ai','settings'].indexOf(name);
+  if (idx >= 0) document.querySelectorAll('.nav-item')[idx].classList.add('active');
+  if (name === 'ai') loadApiKey();
+  if (name === 'calendar') renderCalendar();
+}
+
+// ─── DASHBOARD ────────────────────────────────────
+function renderDashboard() {
+  document.getElementById('statTotal').textContent = stats.total ?? 0;
+  document.getElementById('statCompleted').textContent = stats.completed ?? 0;
+  document.getElementById('statDueSoon').textContent = stats.due_soon ?? 0;
+  document.getElementById('statOverdue').textContent = stats.overdue ?? 0;
+  const pending = allTasks.filter(t => !t.completed).sort((a,b) => b.score-a.score).slice(0,6);
+  document.getElementById('dashTaskList').innerHTML = pending.length ? pending.map(taskItemHTML).join('') : emptyState('No pending tasks','Add your first task →');
+  const rec = allTasks.filter(t => !t.completed).sort((a,b) => b.score-a.score).slice(0,5);
+  document.getElementById('recList').innerHTML = rec.length
+    ? rec.map((t,i) => `<div class="rec-item"><div class="rec-rank ${i===0?'r1':i===1?'r2':i===2?'r3':''}">${i+1}</div><div class="rec-info"><div class="rec-title">${esc(t.title)}</div><div class="rec-subject">${esc(t.subject)}</div></div><div class="rec-score">${t.score}</div></div>`).join('')
+    : `<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:13px">No pending tasks</div>`;
+}
+
+function updateSidebar() {
+  document.getElementById('sidebarRate').textContent = (stats.completion_rate ?? 0) + '%';
+  document.getElementById('sidebarSoon').textContent = stats.due_soon ?? 0;
+  document.getElementById('sidebarOverdue').textContent = stats.overdue ?? 0;
+}
+
+// ─── ALL TASKS ────────────────────────────────────
+function renderAllTasks() {
+  const search = (document.getElementById('searchInput')?.value||'').toLowerCase();
+  const status = document.getElementById('filterStatus')?.value||'';
+  const sort = document.getElementById('filterSort')?.value||'score';
+  let tasks = [...allTasks];
+  if (search) tasks = tasks.filter(t => t.title.toLowerCase().includes(search)||t.subject.toLowerCase().includes(search));
+  if (status==='pending') tasks = tasks.filter(t => !t.completed);
+  if (status==='completed') tasks = tasks.filter(t => t.completed);
+  if (sort==='score') tasks.sort((a,b) => b.score-a.score);
+  else if (sort==='deadline') tasks.sort((a,b) => a.deadline.localeCompare(b.deadline));
+  else tasks.sort((a,b) => b.id-a.id);
+  document.getElementById('allTaskList').innerHTML = tasks.length ? tasks.map(taskItemHTML).join('') : emptyState('No tasks found','Try a different filter');
+}
+
+// ─── RECOMMENDED ──────────────────────────────────
+function renderRecommended() {
+  const rec = allTasks.filter(t => !t.completed).sort((a,b) => b.score-a.score);
+  document.getElementById('recFullList').innerHTML = rec.length
+    ? rec.map((t,i) => `<div class="task-item" onclick="openDetail(${t.id})">
+        <div class="task-item-top">
+          <div style="display:flex;align-items:center;gap:10px;flex:1">
+            <div class="rec-rank ${i===0?'r1':i===1?'r2':i===2?'r3':''}" style="flex-shrink:0">${i+1}</div>
+            <div class="task-title-wrap"><div class="task-title">${esc(t.title)}</div><div class="task-subject">${esc(t.subject)} · ${deadlineBadge(t)}</div></div>
+          </div>
+          <div class="task-score-badge ${scoreClass(t.score)}">Score ${t.score}</div>
+        </div>
+        <div class="task-meta">${priorityDots(t.priority)}<span class="meta-chip">⏱ ${t.estimated_hours}h</span><span class="meta-chip">🧠 Difficulty ${t.difficulty}/5</span></div>
+        ${t.progress>0?`<div class="progress-wrap"><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${t.progress}%"></div></div></div>`:''}
+      </div>`).join('')
+    : emptyState('All done! 🎉','No pending tasks remain');
+}
+
+// ─── CALENDAR ─────────────────────────────────────
+function renderCalendar() {
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('calMonthLabel').textContent = `${months[calMonth]} ${calYear}`;
+  const grid = document.getElementById('calGrid');
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const daysInPrev = new Date(calYear, calMonth, 0).getDate();
+  const today = new Date();
+  const todayStr = today.toISOString().split('T')[0];
+
+  // Build task map by deadline
+  const taskMap = {};
+  allTasks.forEach(t => {
+    if (!taskMap[t.deadline]) taskMap[t.deadline] = [];
+    taskMap[t.deadline].push(t);
+  });
+
+  let html = '';
+  let totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+
+  for (let i = 0; i < totalCells; i++) {
+    let day, month = calMonth, year = calYear, otherMonth = false;
+    if (i < firstDay) { day = daysInPrev - firstDay + i + 1; month = calMonth-1; otherMonth = true; if (month < 0) { month = 11; year--; } }
+    else if (i >= firstDay + daysInMonth) { day = i - firstDay - daysInMonth + 1; month = calMonth+1; otherMonth = true; if (month > 11) { month = 0; year++; } }
+    else { day = i - firstDay + 1; }
+
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const isToday = dateStr === todayStr;
+    const dayTasks = taskMap[dateStr] || [];
+
+    html += `<div class="cal-cell ${isToday?'today':''} ${otherMonth?'other-month':''}">
+      <div class="cal-date">${day}</div>
+      ${dayTasks.slice(0,3).map(t => `<div class="cal-task-dot ${t.completed?'done':scoreClass(t.score)}" onclick="openDetail(${t.id})" title="${esc(t.title)}">${esc(t.title)}</div>`).join('')}
+      ${dayTasks.length>3?`<div style="font-size:10px;color:var(--text-muted)">+${dayTasks.length-3} more</div>`:''}
+    </div>`;
+  }
+  grid.innerHTML = html;
+}
+
+function changeMonth(dir) {
+  calMonth += dir;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  renderCalendar();
+}
+
+// ─── TASK ITEM HTML ───────────────────────────────
+function taskItemHTML(t) {
+  return `<div class="task-item ${t.completed?'completed':''}" onclick="openDetail(${t.id})">
+    <div class="task-item-top">
+      <div class="task-check ${t.completed?'checked':''}" onclick="event.stopPropagation();toggleComplete(${t.id},${!t.completed})">${t.completed?'✓':''}</div>
+      <div class="task-title-wrap">
+        <div class="task-title" style="${t.completed?'text-decoration:line-through':''}">${esc(t.title)}</div>
+        <div class="task-subject">${esc(t.subject)}</div>
+      </div>
+      <div class="task-score-badge ${scoreClass(t.score)}">Score ${t.score}</div>
+    </div>
+    <div class="task-meta">${priorityDots(t.priority)}${deadlineBadge(t)}<span class="meta-chip">⏱ ${t.estimated_hours}h</span></div>
+    ${t.progress>0?`<div class="progress-wrap"><div class="progress-bar-bg"><div class="progress-bar-fill ${t.completed?'done':''}" style="width:${t.progress}%"></div></div></div>`:''}
+  </div>`;
+}
+
+// ─── MODALS ───────────────────────────────────────
+function openDetail(id) {
+  const t = allTasks.find(x => x.id===id); if (!t) return;
+  document.getElementById('modalTitle').textContent = t.title;
+  document.getElementById('modalBody').innerHTML = `
+    <div class="modal-detail-row"><span class="modal-detail-label">Subject</span><span class="modal-detail-value">${esc(t.subject)}</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Deadline</span><span class="modal-detail-value">${t.deadline} ${deadlineBadge(t)}</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Priority</span><span class="modal-detail-value">${t.priority}/5</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Difficulty</span><span class="modal-detail-value">${t.difficulty}/5</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Estimated Hours</span><span class="modal-detail-value">${t.estimated_hours}h</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Priority Score</span><span class="modal-detail-value" style="color:var(--accent);font-weight:700">${t.score}/100</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-label">Status</span><span class="modal-detail-value">${t.completed?'✅ Completed':'⏳ Pending'}</span></div>
+    ${t.notes?`<div class="modal-detail-row"><span class="modal-detail-label">Notes</span><span class="modal-detail-value">${esc(t.notes)}</span></div>`:''}
+    <div class="progress-control">
+      <label>Progress: <strong id="progDisplay">${t.progress}%</strong></label>
+      <input class="form-slider" type="range" min="0" max="100" value="${t.progress}" id="progSlider" oninput="document.getElementById('progDisplay').textContent=this.value+'%'">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="saveProgress(${t.id})">Save Progress</button>
+      <button class="btn btn-ghost" onclick="toggleComplete(${t.id},${!t.completed});closeModal()">${t.completed?'Mark Pending':'Mark Complete'}</button>
+      <button class="btn btn-danger" onclick="deleteTask(${t.id});closeModal()">Delete</button>
+    </div>`;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function openAddModal() {
+  document.getElementById('modalTitle').textContent = 'Add New Task';
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1);
+  document.getElementById('modalBody').innerHTML = `
+    <div class="form-row"><label class="form-label">Task Title *</label><input class="form-input" id="mTitle" placeholder="e.g. Read Chapter 7" /></div>
+    <div class="form-row"><label class="form-label">Subject *</label><input class="form-input" id="mSubject" placeholder="e.g. Data Structures" /></div>
+    <div class="form-row"><label class="form-label">Deadline *</label><input class="form-input" type="date" id="mDeadline" value="${tomorrow.toISOString().split('T')[0]}" /></div>
+    <div class="form-row-2">
+      <div><label class="form-label">Priority (1–5)</label><div class="slider-value" id="mPriorityVal">3</div><input class="form-slider" type="range" min="1" max="5" value="3" id="mPriority" oninput="document.getElementById('mPriorityVal').textContent=this.value"><div class="slider-labels"><span>Low</span><span>Critical</span></div></div>
+      <div><label class="form-label">Difficulty (1–5)</label><div class="slider-value" id="mDiffVal">3</div><input class="form-slider" type="range" min="1" max="5" value="3" id="mDiff" oninput="document.getElementById('mDiffVal').textContent=this.value"><div class="slider-labels"><span>Easy</span><span>Hard</span></div></div>
+    </div>
+    <div class="form-row"><label class="form-label">Estimated Hours</label><input class="form-input" type="number" id="mHours" value="2" min="0.5" step="0.5" /></div>
+    <div class="form-row"><label class="form-label">Notes (optional)</label><textarea class="form-textarea" id="mNotes" placeholder="Any extra notes…"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="submitAddModal()">Add Task</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    </div>`;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('detailModal').classList.remove('open'); }
+
+async function submitAddModal() {
+  const title = document.getElementById('mTitle').value.trim();
+  const subject = document.getElementById('mSubject').value.trim();
+  const deadline = document.getElementById('mDeadline').value;
+  if (!title||!subject||!deadline) { showToast('Please fill all required fields','error'); return; }
+  await createTask({title,subject,deadline,priority:parseInt(document.getElementById('mPriority').value),difficulty:parseInt(document.getElementById('mDiff').value),estimated_hours:parseFloat(document.getElementById('mHours').value)||2,notes:document.getElementById('mNotes').value});
+  closeModal();
+}
+
+async function saveProgress(id) {
+  await patchTask(id, {progress:parseInt(document.getElementById('progSlider').value)});
+  closeModal(); showToast('Progress saved ✓','success');
+}
+
+async function quickAdd() {
+  const title = document.getElementById('qTitle').value.trim();
+  const subject = document.getElementById('qSubject').value.trim();
+  const deadline = document.getElementById('qDeadline').value;
+  if (!title||!subject||!deadline) { showToast('Fill in title, subject, and deadline','error'); return; }
+  await createTask({title,subject,deadline,priority:parseInt(document.getElementById('qPriority').value),difficulty:parseInt(document.getElementById('qDiff').value),estimated_hours:parseFloat(document.getElementById('qHours').value)||2});
+  document.getElementById('qTitle').value=''; document.getElementById('qSubject').value='';
+}
+
+// ─── API ──────────────────────────────────────────
+async function createTask(data) {
+  try {
+    const r = await fetch(`${API}/tasks`,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify(data)});
+    if (!r.ok) throw new Error();
+    showToast('Task added ✓','success'); await loadAll();
+  } catch { showToast('Failed to add task','error'); }
+}
+
+async function toggleComplete(id, completed) {
+  await patchTask(id,{completed:completed?1:0,progress:completed?100:undefined});
+  showToast(completed?'Task completed! 🎉':'Marked as pending','success');
+}
+
+async function patchTask(id, data) {
+  try { await fetch(`${API}/tasks/${id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify(data)}); await loadAll(); }
+  catch { showToast('Update failed','error'); }
+}
+
+async function deleteTask(id) {
+  try { await fetch(`${API}/tasks/${id}`,{method:'DELETE',credentials:'include'}); showToast('Task deleted','success'); await loadAll(); }
+  catch { showToast('Delete failed','error'); }
+}
+
+// ─── SETTINGS ─────────────────────────────────────
+async function saveSettings() {
+  const email = document.getElementById('settingsEmail').value.trim();
+  const r = await fetch(`${API}/auth/settings`,{method:'PATCH',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify({email})});
+  if (r.ok) showToast('Email saved ✓','success'); else showToast('Failed to save','error');
+}
+
+async function saveSmtp() {
+  const smtp_password = document.getElementById('settingsSmtp').value.trim();
+  const r = await fetch(`${API}/auth/settings`,{method:'PATCH',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify({smtp_password})});
+  if (r.ok) showToast('App password saved ✓','success'); else showToast('Failed to save','error');
+}
+
+async function sendReminders() {
+  const resultEl = document.getElementById('reminderResult');
+  resultEl.className = 'reminder-result visible success';
+  resultEl.textContent = 'Sending…';
+  try {
+    const r = await fetch(`${API}/reminders/send`,{method:'POST',credentials:'include'});
+    const data = await r.json();
+    if (r.ok) { resultEl.className='reminder-result visible success'; resultEl.textContent = data.message; }
+    else { resultEl.className='reminder-result visible error'; resultEl.textContent = data.error; }
+  } catch { resultEl.className='reminder-result visible error'; resultEl.textContent='Connection error'; }
+}
+
+// ─── AI ───────────────────────────────────────────
+function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (!key) return;
+  localStorage.setItem('anthropic_key', key);
+  document.getElementById('apiKeyStatus').textContent = '✓ Saved';
+  setTimeout(() => document.getElementById('apiKeyStatus').textContent='', 2000);
+}
+
+function loadApiKey() {
+  const key = localStorage.getItem('anthropic_key')||'';
+  if (key) { document.getElementById('apiKeyInput').value=key; document.getElementById('apiKeyStatus').textContent='✓ Loaded'; }
+}
+
+function getApiKey() { return document.getElementById('apiKeyInput').value.trim()||localStorage.getItem('anthropic_key')||''; }
+
+function switchAiTab(tab, e) {
+  document.querySelectorAll('.ai-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.ai-panel').forEach(p => p.classList.remove('active'));
+  if (e) e.target.classList.add('active');
+  document.getElementById(`ai-${tab}`).classList.add('active');
+}
+
+async function callClaude(systemPrompt, userMessage) {
+  const key = getApiKey();
+  if (!key) { showToast('Please enter your Anthropic API key first','error'); return null; }
+  const r = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:1500,system:systemPrompt,messages:[{role:'user',content:userMessage}]})
+  });
+  if (!r.ok) { const err=await r.json(); throw new Error(err.error?.message||'API error'); }
+  const data = await r.json();
+  return data.content[0].text;
+}
+
+async function runSyllabusImport() {
+  const text = document.getElementById('syllabusInput').value.trim();
+  const subject = document.getElementById('syllabusSubject').value.trim()||'General';
+  if (!text) { showToast('Paste your syllabus first','error'); return; }
+  const loading = document.getElementById('syllabusLoading');
+  const result = document.getElementById('syllabusResult');
+  loading.classList.add('visible'); result.innerHTML='';
+  try {
+    const today = new Date().toISOString().split('T')[0];
+    const response = await callClaude(
+      `You are a study task extractor. Extract all tasks from the syllabus. Return ONLY valid JSON: {"tasks":[{"title":"...","deadline":"YYYY-MM-DD","priority":1-5,"difficulty":1-5,"estimated_hours":number,"notes":"..."}]}. If no year, assume ${today.slice(0,4)}. Priority: 5=exam,4=major project,3=assignment,2=reading,1=optional. If deadline unclear, use 2 weeks from ${today}.`,
+      `Subject: ${subject}\n\n${text}`
+    );
+    if (!response) return;
+    let parsed;
+    try { parsed = JSON.parse(response.replace(/```json|```/g,'')); } catch { throw new Error('Could not parse AI response'); }
+    const tasks = parsed.tasks||[];
+    if (!tasks.length) { result.innerHTML='<div style="padding:14px;color:var(--text-muted)">No tasks found. Try pasting more detailed content.</div>'; return; }
+    result.innerHTML=`<div style="margin-top:14px"><div style="font-size:13px;font-weight:600;margin-bottom:10px">Found ${tasks.length} tasks:</div>
+      ${tasks.map((t,i)=>`<div class="task-suggestion-card" id="scard-${i}" onclick="addSuggestedTask(${i},'${esc(subject)}')">
+        <div class="task-suggestion-title">${esc(t.title)}</div>
+        <div class="task-suggestion-meta"><span>📅 ${t.deadline}</span><span>⭐ Priority ${t.priority}/5</span><span>🧠 Difficulty ${t.difficulty}/5</span><span>⏱ ~${t.estimated_hours}h</span></div>
+        ${t.notes?`<div style="font-size:12px;color:var(--text-muted);margin-top:6px">${esc(t.notes)}</div>`:''}
+        <div class="task-suggestion-add">+ Click to add</div></div>`).join('')}
+      <button class="btn btn-primary" style="margin-top:12px;width:100%;justify-content:center" onclick="addAllSuggestedTasks('${esc(subject)}',${tasks.length})">Add All ${tasks.length} Tasks →</button>
+    </div>`;
+    window._suggestedTasks = tasks;
+  } catch(e) { showToast('Error: '+e.message,'error'); }
+  finally { loading.classList.remove('visible'); }
+}
+
+async function addSuggestedTask(i, subject) {
+  const t = window._suggestedTasks[i];
+  await createTask({...t,subject});
+  const card = document.getElementById(`scard-${i}`);
+  card.style.opacity='0.4'; card.style.pointerEvents='none';
+  card.querySelector('.task-suggestion-add').textContent='✓ Added';
+}
+
+async function addAllSuggestedTasks(subject, count) {
+  for (let i=0;i<count;i++) await createTask({...window._suggestedTasks[i],subject});
+  showToast(`All ${count} tasks added! 🎉`,'success');
+}
+
+async function runAnalyzer() {
+  const text = document.getElementById('analyzerInput').value.trim();
+  const subject = document.getElementById('analyzerSubject').value.trim()||'General';
+  const deadline = document.getElementById('analyzerDeadline').value;
+  if (!text) { showToast('Paste an assignment description first','error'); return; }
+  const loading=document.getElementById('analyzerLoading'); const result=document.getElementById('analyzerResult');
+  loading.classList.add('visible'); result.innerHTML='';
+  try {
+    const response = await callClaude(
+      'You are a study task analyzer. Return ONLY valid JSON: {"title":"short title","priority":1-5,"difficulty":1-5,"estimated_hours":number,"notes":"brief tips","breakdown":["step1","step2","step3"]}',
+      text
+    );
+    if (!response) return;
+    let parsed;
+    try { parsed = JSON.parse(response.replace(/```json|```/g,'')); } catch { throw new Error('Could not parse AI response'); }
+    window._analyzedTask = {...parsed, subject, deadline};
+    result.innerHTML=`<div class="task-suggestion-card" style="cursor:default;margin-top:14px">
+      <div class="task-suggestion-title" style="font-size:15px">${esc(parsed.title)}</div>
+      <div class="task-suggestion-meta" style="margin:8px 0"><span>⭐ Priority ${parsed.priority}/5</span><span>🧠 Difficulty ${parsed.difficulty}/5</span><span>⏱ ~${parsed.estimated_hours}h</span></div>
+      ${parsed.notes?`<div style="font-size:13px;color:var(--text-muted);margin:8px 0;padding:8px;background:var(--surface2);border-radius:6px">${esc(parsed.notes)}</div>`:''}
+      ${parsed.breakdown?.length?`<div style="margin-top:10px"><div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px">Action Steps</div>${parsed.breakdown.map((s,i)=>`<div style="display:flex;gap:8px;padding:5px 0;font-size:13px"><span style="background:var(--accent-light);color:var(--accent);border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">${i+1}</span><span>${esc(s)}</span></div>`).join('')}</div>`:''}
+      <button class="btn btn-primary" style="margin-top:14px;width:100%;justify-content:center" onclick="addAnalyzedTask()">+ Add to Planner</button>
+    </div>`;
+  } catch(e) { showToast('Error: '+e.message,'error'); }
+  finally { loading.classList.remove('visible'); }
+}
+
+async function addAnalyzedTask() {
+  const t = window._analyzedTask;
+  if (!t) return;
+  if (!t.deadline) { showToast('Please set a deadline first','error'); return; }
+  await createTask({title:t.title,subject:t.subject,deadline:t.deadline,priority:t.priority,difficulty:t.difficulty,estimated_hours:t.estimated_hours,notes:t.notes||''});
+}
+
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim(); if (!msg) return;
+  input.value='';
+  appendChatMsg(msg,'user');
+  chatHistory.push({role:'user',content:msg});
+  const typingEl = appendChatMsg('…','ai',true);
+  try {
+    const key = getApiKey();
+    if (!key) { showToast('Please enter your Anthropic API key first','error'); typingEl.remove(); return; }
+    const pending = allTasks.filter(t=>!t.completed).sort((a,b)=>b.score-a.score);
+    const systemPrompt = `You are a friendly concise study advisor. Student's tasks:\n${pending.slice(0,10).map(t=>`- "${t.title}" (${t.subject}) | deadline:${t.deadline} | ${t.days_left<0?'OVERDUE':`${t.days_left}d left`} | priority:${t.priority}/5 | score:${t.score} | progress:${t.progress}%`).join('\n')}\nStats: ${allTasks.length} total, ${stats.completed||0} completed, ${stats.overdue||0} overdue. Be practical and encouraging. Max 3-4 sentences unless making a plan.`;
+    const r = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:600,system:systemPrompt,messages:chatHistory})
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error?.message||'API error');
+    const reply = data.content[0].text;
+    chatHistory.push({role:'assistant',content:reply});
+    typingEl.querySelector('.chat-bubble').textContent = reply;
+  } catch(e) { typingEl.querySelector('.chat-bubble').textContent='Sorry, something went wrong: '+e.message; }
+}
+
+function appendChatMsg(text,role,isTyping=false) {
+  const container=document.getElementById('chatMessages');
+  const el=document.createElement('div'); el.className=`chat-msg ${role}`;
+  el.innerHTML=`<div class="chat-avatar">${role==='ai'?'🤖':'👤'}</div><div class="chat-bubble">${esc(text)}</div>`;
+  container.appendChild(el); container.scrollTop=container.scrollHeight; return el;
+}
+
+// ─── HELPERS ──────────────────────────────────────
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function scoreClass(s){return s>=70?'high':s>=40?'medium':'low';}
+function deadlineBadge(t){
+  if(t.days_left===null)return'';
+  if(t.days_left<0)return`<span class="deadline-badge overdue">⚠ Overdue</span>`;
+  if(t.days_left===0)return`<span class="deadline-badge overdue">Due today</span>`;
+  if(t.days_left<=3)return`<span class="deadline-badge soon">In ${t.days_left}d</span>`;
+  return`<span class="deadline-badge ok">In ${t.days_left}d</span>`;
+}
+function priorityDots(p){
+  const c=p>=5?'p5':p>=4?'p4':p>=3?'p3':'';
+  return`<div class="priority-dots">${[1,2,3,4,5].map(i=>`<div class="priority-dot ${i<=p?'filled '+c:''}"></div>`).join('')}</div>`;
+}
+function emptyState(text,sub){return`<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">${text}</div><div class="empty-sub">${sub}</div></div>`;}
+function showToast(msg,type=''){
+  const el=document.createElement('div'); el.className=`toast ${type}`; el.textContent=msg;
+  document.getElementById('toastContainer').appendChild(el); setTimeout(()=>el.remove(),3200);
+}
+
+document.getElementById('detailModal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+</script>
+</body>
+</html>
